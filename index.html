@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<title>Study Progress</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#f4f7fb;--p:#fff;--p2:#eaf0f7;--t:#122033;--m:#5a6b80;--l:#d6dfea;--g:#0e9f6e;--gt:#fff;--r:#b4232f;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1220;--p:#131e30;--p2:#1a2940;--t:#edf3ff;--m:#9fb0c8;--l:#2a3a52;--g:#43d6a0;--gt:#092019;--r:#ff9aa2;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b1220;--p:#131e30;--p2:#1a2940;--t:#edf3ff;--m:#9fb0c8;--l:#2a3a52;--g:#43d6a0;--gt:#092019;--r:#ff9aa2;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--t);font:16px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:720px;margin:auto;padding:18px 14px 50px}
+.ey{color:var(--g);font-size:12px;font-weight:800;letter-spacing:2px}
+h1{font-size:32px;margin:4px 0}h2{font-size:18px;margin:0 0 12px}h3{font-size:15px;margin:14px 0 6px}
+.muted{color:var(--m);font-size:14px}.note{color:var(--m);font-size:12px;line-height:1.5}
+.card{background:var(--p);border:1px solid var(--l);border-radius:16px;padding:16px;margin:12px 0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px}
+.stat{background:var(--p2);border-radius:12px;padding:10px}.stat b{display:block;font-size:22px}.stat small{color:var(--m);font-size:11px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.tab{background:var(--p);color:var(--t);border:1px solid var(--l);border-radius:11px;padding:10px 2px;font:inherit;font-size:14px;font-weight:600}
+.tab.on{background:var(--g);color:var(--gt);border-color:var(--g)}
+input,select,textarea{background:var(--p2);color:var(--t);border:1px solid var(--l);border-radius:10px;padding:10px;font:inherit;width:100%;margin:4px 0}
+textarea{min-height:110px;font-size:12px;resize:vertical}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.btn{border:0;border-radius:11px;padding:11px;background:var(--g);color:var(--gt);font:inherit;font-weight:800;width:100%;margin-top:6px}
+.btn.sec{background:var(--p2);color:var(--t);border:1px solid var(--l)}
+.btn.dng{background:transparent;color:var(--r);border:1px solid var(--r)}
+.bar{height:9px;background:var(--p2);border-radius:20px;overflow:hidden;margin:8px 0}.fill{height:100%;background:var(--g)}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.tag{color:var(--m);font-size:12px}
+.item{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--l)}
+.item input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:var(--g)}
+.item span{flex:1}.item .done{text-decoration:line-through;color:var(--m)}
+.x{background:none;border:0;color:var(--m);font-size:20px;padding:2px 8px}
+.chart{display:flex;align-items:flex-end;gap:6px;height:110px;margin-top:8px}
+.col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:10px;color:var(--m)}
+.col i{display:block;width:100%;background:var(--g);border-radius:6px 6px 0 0;min-height:2px}
+</style></head><body><main>
+<div class="ey">BSC PHYSICS • 2026</div>
+<h1>Study Progress</h1>
+<div class="muted">Offline • private • saved on this phone</div>
+<section class="card stats" id="stats"></section>
+<nav id="nav"></nav>
+<div id="view"></div>
+<p class="note" style="text-align:center">Your data stays in this browser on this phone. Use Backup before clearing browser data or changing phones.</p>
+</main>
+<script>
+const KEY='study-progress-v1';
+const def=()=>({courses:['PHYS 2301','PHYS 2302','PHYS 2303','PHYS 2304','STAT 2301'].map((n,i)=>({id:'c'+i,name:n,topics:[]})),sessions:[]});
+let S;try{S=JSON.parse(localStorage.getItem(KEY))||def()}catch(e){S=def()}
+if(!S||!Array.isArray(S.courses)||!Array.isArray(S.sessions))S=def();
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()};
+const pad=n=>String(n).padStart(2,'0');
+const ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const todayStr=()=>ds(new Date());
+const lastDays=n=>Array.from({length:n},(_,i)=>{const d=new Date();d.setDate(d.getDate()-(n-1-i));return ds(d)});
+const mins=a=>a.reduce((x,s)=>x+s.min,0);
+const fmt=m=>m>=60?Math.floor(m/60)+'h'+(m%60?' '+m%60+'m':''):m+'m';
+const SLOTS={e:'Evening (8–10pm)',m:'Early morning (3am)',o:'Other'};
+const cname=id=>(S.courses.find(c=>c.id===id)||{name:'Course'}).name;
+function streak(){const set=new Set(S.sessions.map(s=>s.date));let d=new Date();if(!set.has(ds(d)))d.setDate(d.getDate()-1);let n=0;while(set.has(ds(d))){n++;d.setDate(d.getDate()-1)}return n}
+let tab='today',lastCourse='',backupText='';
+const views={
+today(){
+  const ts=S.sessions.filter(s=>s.date===todayStr());
+  return `<section class="card"><div class="head"><h2>Log a session</h2><span class="tag">Today: ${fmt(mins(ts))}</span></div>
+  <select id="course">${S.courses.map(c=>`<option value="${c.id}"${c.id===lastCourse?' selected':''}>${esc(c.name)}</option>`).join('')}</select>
+  <select id="slot">${Object.entries(SLOTS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>
+  <input id="min" type="number" inputmode="numeric" min="1" max="900" placeholder="Minutes studied">
+  <input id="note" placeholder="What did you cover? (optional)">
+  <button class="btn" data-act="log">Add session</button></section>
+  <section class="card"><h2>Today’s sessions</h2>${ts.length?ts.slice().reverse().map(s=>`<div class="item"><span><b>${esc(cname(s.course))}</b> • ${fmt(s.min)}<br><small class="muted">${SLOTS[s.slot]||''}${s.note?' • '+esc(s.note):''}</small></span><button class="x" data-act="delses" data-id="${s.id}" aria-label="Delete">×</button></div>`).join(''):'<p class="note">Nothing logged yet today.</p>'}</section>`;
+},
+courses(){
+  return S.courses.map(c=>{
+    const n=c.topics.length,d=c.topics.filter(x=>x.done).length,p=n?Math.round(d/n*100):0,tm=mins(S.sessions.filter(s=>s.course===c.id));
+    return `<section class="card"><div class="head"><h2>${esc(c.name)}</h2><span class="tag">${fmt(tm)} studied</span></div>
+    <div class="muted">${n?d+' of '+n+' topics • '+p+'%':'Add topics to track progress'}</div><div class="bar"><div class="fill" style="width:${p}%"></div></div>
+    ${c.topics.map((t,i)=>`<div class="item"><input type="checkbox" data-act="toggle" data-c="${c.id}" data-i="${i}"${t.done?' checked':''}><span class="${t.done?'done':''}">${esc(t.t)}</span><button class="x" data-act="deltopic" data-c="${c.id}" data-i="${i}" aria-label="Delete">×</button></div>`).join('')}
+    <div class="row" style="margin-top:8px"><input data-in="${c.id}" placeholder="New topic or chapter"><button class="btn" style="flex:0 0 80px" data-act="addtopic" data-c="${c.id}">Add</button></div></section>`}).join('');
+},
+history(){
+  const wk=lastDays(7),vals=wk.map(d=>mins(S.sessions.filter(s=>s.date===d))),mx=Math.max(1,...vals);
+  const recent=S.sessions.slice().sort((a,b)=>b.id-a.id).slice(0,40);
+  return `<section class="card"><h2>Last 7 days</h2><div class="chart">${wk.map((d,i)=>`<div class="col">${vals[i]?fmt(vals[i]):''}<i style="height:${Math.round(vals[i]/mx*80)}%"></i>${'SMTWTFS'[new Date(d+'T00:00:00').getDay()]}</div>`).join('')}</div></section>
+  <section class="card"><h2>Recent sessions</h2>${recent.length?recent.map(s=>`<div class="item"><span><b>${esc(cname(s.course))}</b> • ${fmt(s.min)}<br><small class="muted">${s.date} • ${SLOTS[s.slot]||''}${s.note?' • '+esc(s.note):''}</small></span><button class="x" data-act="delses" data-id="${s.id}" aria-label="Delete">×</button></div>`).join(''):'<p class="note">No sessions yet.</p>'}</section>`;
+},
+backup(){
+  return `<section class="card"><h2>Backup</h2><p class="note">Tap “Show backup”, copy the text and keep it somewhere safe (Notes, email to yourself). To restore, paste it in the box and tap “Restore”.</p>
+  <textarea id="bk" placeholder="Backup text appears here">${esc(backupText)}</textarea>
+  <button class="btn sec" data-act="show">Show backup</button><button class="btn" data-act="restore">Restore from text</button></section>
+  <section class="card"><button class="btn dng" data-act="reset">Reset all data</button></section>`;
+}};
+function render(){
+  const all=S.courses.reduce((a,c)=>a+c.topics.length,0),dn=S.courses.reduce((a,c)=>a+c.topics.filter(x=>x.done).length,0),wk=lastDays(7);
+  $('#stats').innerHTML=`<div class="stat"><b>${streak()}</b><small>Day streak</small></div><div class="stat"><b>${fmt(mins(S.sessions.filter(s=>wk.includes(s.date))))}</b><small>Last 7 days</small></div><div class="stat"><b>${all?Math.round(dn/all*100)+'%':'—'}</b><small>Topics done</small></div>`;
+  $('#nav').innerHTML=[['today','Today'],['courses','Courses'],['history','History'],['backup','Backup']].map(([k,l])=>`<button class="tab${k===tab?' on':''}" data-tab="${k}">${l}</button>`).join('');
+  $('#view').innerHTML=views[tab]();
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act],[data-tab]');if(!b)return;
+  if(b.dataset.tab){tab=b.dataset.tab;render();return}
+  const a=b.dataset.act;
+  if(a==='log'){const m=Math.round(+$('#min').value);if(!(m>0&&m<=900)){alert('Enter minutes between 1 and 900');return}
+    lastCourse=$('#course').value;S.sessions.push({id:Date.now(),date:todayStr(),course:lastCourse,min:m,slot:$('#slot').value,note:$('#note').value.trim()});save()}
+  else if(a==='delses'){S.sessions=S.sessions.filter(s=>String(s.id)!==b.dataset.id);save()}
+  else if(a==='addtopic'){const v=document.querySelector('[data-in="'+b.dataset.c+'"]').value.trim();if(!v)return;S.courses.find(c=>c.id===b.dataset.c).topics.push({t:v,done:false});save()}
+  else if(a==='deltopic'){S.courses.find(c=>c.id===b.dataset.c).topics.splice(+b.dataset.i,1);save()}
+  else if(a==='show'){backupText=JSON.stringify(S);render();const t=$('#bk');t.focus();t.select()}
+  else if(a==='restore'){try{const d=JSON.parse($('#bk').value);if(!Array.isArray(d.courses)||!Array.isArray(d.sessions))throw 0;if(confirm('Replace current data with this backup?')){S=d;backupText='';save()}}catch(x){alert('That backup text is not valid.')}}
+  else if(a==='reset'){if(confirm('This clears all progress and sessions on this phone. Make a backup first. Continue?')){S=def();backupText='';save()}}
+});
+document.addEventListener('change',e=>{const b=e.target;if(b.dataset.act==='toggle'){S.courses.find(c=>c.id===b.dataset.c).topics[+b.dataset.i].done=b.checked;save()}});
+render();
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+</script></body></html>
